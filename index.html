@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<button id="send">دریافت موقعیت و ارسال</button>
+<button id="send">دریافت و ارسال موقعیت</button>
 <p id="status"></p>
 
 <script>
@@ -29,10 +29,8 @@ document.getElementById("send").onclick = () => {
             const gpsTime = position.timestamp;
             const age = Date.now() - gpsTime;
 
-            // جلوگیری از ارسال موقعیت قدیمی‌تر از ۲ دقیقه
-            if (age > 120000 || age < 0) {
-                status.textContent =
-                    "موقعیت دریافتی قدیمی است. GPS را روشن کن و دوباره تلاش کن.";
+            if (age < 0 || age > 120000) {
+                status.textContent = "موقعیت قدیمی است. دوباره تلاش کن.";
                 return;
             }
 
@@ -52,10 +50,10 @@ document.getElementById("send").onclick = () => {
             const data = await response.json();
 
             status.textContent = data.success
-                ? "موقعیت جدید ارسال شد."
+                ? "موقعیت با موفقیت ارسال شد."
                 : "ارسال ناموفق بود: " + (data.error || "خطا");
 
-        } catch (error) {
+        } catch {
             status.textContent = "خطا در اتصال به سرور.";
         }
 
