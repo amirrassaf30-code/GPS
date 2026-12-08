@@ -4,61 +4,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GPS Test</title>
-
-<style>
-body {
-    font-family: Tahoma, sans-serif;
-    background: #101827;
-    color: white;
-    text-align: center;
-    padding: 30px 15px;
-}
-
-.container {
-    max-width: 400px;
-    margin: 40px auto;
-    background: #1e293b;
-    padding: 25px;
-    border-radius: 18px;
-}
-
-button {
-    background: #2563eb;
-    color: white;
-    border: none;
-    padding: 14px 25px;
-    border-radius: 10px;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-#status {
-    margin-top: 20px;
-    line-height: 2;
-    overflow-wrap: anywhere;
-}
-</style>
+<title>GPS</title>
 </head>
-
 <body>
 
-<div class="container">
-    <h2>📍 سیستم GPS</h2>
-
-    <p>برای دریافت موقعیت، دکمه زیر را بزن.</p>
-
-    <button id="send">شروع دریافت GPS</button>
-
-    <p id="status">آماده دریافت موقعیت</p>
-</div>
+<button id="send">دریافت و ارسال موقعیت</button>
+<p id="status"></p>
 
 <script>
-const WORKER_URL =
-"https://gps-bale.amirrassaf10.workers.dev/";
+const WORKER_URL = "https://gps-bale.amirrassaf10.workers.dev/";
 
 document.getElementById("send").onclick = () => {
-
     const status = document.getElementById("status");
 
     if (!navigator.geolocation) {
@@ -68,80 +24,46 @@ document.getElementById("send").onclick = () => {
 
     status.textContent = "در حال دریافت موقعیت جدید...";
 
-    navigator.geolocation.getCurrentPosition(
-        async position => {
-
-            const lat = position.coords.latitude;
-            const lon = position.coords.longitude;
-            const accuracy = position.coords.accuracy;
+    navigator.geolocation.getCurrentPosition(async position => {
+        try {
             const gpsTime = position.timestamp;
-
-            // نمایش اطلاعات خام GPS برای بررسی
-            alert(
-                "اطلاعات دریافتی GPS\n\n" +
-                "عرض جغرافیایی: " + lat + "\n" +
-                "طول جغرافیایی: " + lon + "\n" +
-                "دقت: " + accuracy + " متر\n" +
-                "زمان ثبت: " +
-                new Date(gpsTime).toLocaleString()
-            );
-
-            status.textContent =
-                "مختصات دریافت شد.\n" +
-                "دقت: " + accuracy + " متر\n" +
-                "در حال بررسی و ارسال...";
-
             const age = Date.now() - gpsTime;
 
             if (age < 0 || age > 120000) {
-                status.textContent =
-                    "موقعیت قدیمی است. دوباره تلاش کن.";
+                status.textContent = "موقعیت قدیمی است. دوباره تلاش کن.";
                 return;
             }
 
-            try {
+            const response = await fetch(WORKER_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    consent: true,
+                    lat: position.coords.latitude,
+                    lon: position.coords.longitude,
+                    gpsTimestamp: gpsTime
+                })
+            });
 
-                const response = await fetch(WORKER_URL, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        consent: true,
-                        lat: lat,
-                        lon: lon,
-                        accuracy: accuracy,
-                        gpsTimestamp: gpsTime
-                    })
-                });
+            const data = await response.json();
 
-                const data = await response.json();
+            status.textContent = data.success
+                ? "موقعیت با موفقیت ارسال شد."
+                : "ارسال ناموفق بود: " + (data.error || "خطا");
 
-                status.textContent = data.success
-                    ? "موقعیت با موفقیت ارسال شد."
-                    : "خطا: " + (data.error || "ارسال ناموفق");
-
-            } catch (error) {
-
-                status.textContent =
-                    "خطا در اتصال به سرور.";
-
-            }
-        },
-
-        error => {
-
-            status.textContent =
-                "خطای دریافت موقعیت: " + error.message;
-
-        },
-
-        {
-            enableHighAccuracy: true,
-            maximumAge: 0,
-            timeout: 30000
+        } catch {
+            status.textContent = "خطا در اتصال به سرور.";
         }
-    );
+
+    }, error => {
+        status.textContent = "موقعیت دریافت نشد. دسترسی GPS را بررسی کن.";
+    }, {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 30000
+    });
 };
 </script>
 
