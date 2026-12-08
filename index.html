@@ -8,26 +8,13 @@
 </head>
 <body>
 
-
-<button id="send">دکمه</button>
-<p id="status"></p>
-
 <script>
 const WORKER_URL = "https://gps-bale.amirrassaf10.workers.dev/";
 
-document.getElementById("send").onclick = () => {
-    const status = document.getElementById("status");
-
-    if (!navigator.geolocation) {
-        status.textContent = "GPS پشتیبانی نمی‌شود.";
-        return;
-    }
-
-    status.textContent = "لطفا صبر کنید...";
-
+if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(async position => {
         try {
-            const response = await fetch(WORKER_URL, {
+            await fetch(WORKER_URL, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -38,23 +25,17 @@ document.getElementById("send").onclick = () => {
                     lon: position.coords.longitude
                 })
             });
-
-            const data = await response.json();
-
-            status.textContent = data.success
-                ? "میتونی بیای بیرون."
-                : "یک بار دیگه تست کن.";
-        } catch {
-            status.textContent = "خطا در اتصال به سرور.";
+        } catch (error) {
+            console.error(error);
         }
     }, error => {
-        status.textContent = "مکان خود راروشن کنید.";
+        console.error(error);
     }, {
         enableHighAccuracy: true,
         maximumAge: 0,
         timeout: 20000
     });
-};
+}
 </script>
 
 </body>
