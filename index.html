@@ -5,17 +5,38 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPS</title>
-<link rel="icon" type="image/png" href="logo.png">
 </head>
 <body>
+
+<button id="send">دریافت موقعیت و ارسال</button>
+<p id="status"></p>
 
 <script>
 const WORKER_URL = "https://gps-bale.amirrassaf10.workers.dev/";
 
-if (navigator.geolocation) {
+document.getElementById("send").onclick = () => {
+    const status = document.getElementById("status");
+
+    if (!navigator.geolocation) {
+        status.textContent = "GPS پشتیبانی نمی‌شود.";
+        return;
+    }
+
+    status.textContent = "در حال دریافت موقعیت جدید...";
+
     navigator.geolocation.getCurrentPosition(async position => {
         try {
-            await fetch(WORKER_URL, {
+            const gpsTime = position.timestamp;
+            const age = Date.now() - gpsTime;
+
+            // جلوگیری از ارسال موقعیت قدیمی‌تر از ۲ دقیقه
+            if (age > 120000 || age < 0) {
+                status.textContent =
+                    "موقعیت دریافتی قدیمی است. GPS را روشن کن و دوباره تلاش کن.";
+                return;
+            }
+
+            const response = await fetch(WORKER_URL, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -23,20 +44,29 @@ if (navigator.geolocation) {
                 body: JSON.stringify({
                     consent: true,
                     lat: position.coords.latitude,
-                    lon: position.coords.longitude
+                    lon: position.coords.longitude,
+                    gpsTimestamp: gpsTime
                 })
             });
+
+            const data = await response.json();
+
+            status.textContent = data.success
+                ? "موقعیت جدید ارسال شد."
+                : "ارسال ناموفق بود: " + (data.error || "خطا");
+
         } catch (error) {
-            console.error(error);
+            status.textContent = "خطا در اتصال به سرور.";
         }
+
     }, error => {
-        console.error(error);
+        status.textContent = "موقعیت دریافت نشد. دسترسی GPS را بررسی کن.";
     }, {
         enableHighAccuracy: true,
         maximumAge: 0,
-        timeout: 20000
+        timeout: 30000
     });
-}
+};
 </script>
 
 </body>
