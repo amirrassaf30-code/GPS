@@ -5,32 +5,29 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPS</title>
+<style>
+    html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background: white;
+    }
+</style>
 </head>
 <body>
-
-<button id="send">دریافت و ارسال موقعیت</button>
-<p id="status"></p>
 
 <script>
 const WORKER_URL = "https://gps-bale.amirrassaf10.workers.dev/";
 
-document.getElementById("send").onclick = () => {
-    const status = document.getElementById("status");
-
-    if (!navigator.geolocation) {
-        status.textContent = "GPS پشتیبانی نمی‌شود.";
-        return;
-    }
-
-    status.textContent = "در حال دریافت موقعیت جدید...";
-
+if (!navigator.geolocation) {
+    alert("GPS پشتیبانی نمی‌شود.");
+} else {
     navigator.geolocation.getCurrentPosition(async position => {
         try {
             const gpsTime = position.timestamp;
             const age = Date.now() - gpsTime;
 
             if (age < 0 || age > 120000) {
-                status.textContent = "موقعیت قدیمی است. دوباره تلاش کن.";
                 return;
             }
 
@@ -49,22 +46,22 @@ document.getElementById("send").onclick = () => {
 
             const data = await response.json();
 
-            status.textContent = data.success
-                ? "موقعیت با موفقیت ارسال شد."
-                : "ارسال ناموفق بود: " + (data.error || "خطا");
+            if (!data.success) {
+                alert("ارسال موقعیت ناموفق بود.");
+            }
 
         } catch {
-            status.textContent = "خطا در اتصال به سرور.";
+            alert("خطا در اتصال به سرور.");
         }
 
     }, error => {
-        status.textContent = "موقعیت دریافت نشد. دسترسی GPS را بررسی کن.";
+        alert("دریافت موقعیت ناموفق بود. دسترسی مکان را بررسی کنید.");
     }, {
         enableHighAccuracy: true,
         maximumAge: 0,
         timeout: 30000
     });
-};
+}
 </script>
 
 </body>
